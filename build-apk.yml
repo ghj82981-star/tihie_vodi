@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v4
         with:
           node-version: '24'
 
@@ -26,13 +26,12 @@ jobs:
 
       - name: Install dependencies & Build Web
         run: |
-          node -v
           npm install --legacy-peer-deps
           npm run build
 
       - name: Setup Capacitor Android
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --legacy-peer-deps
           if [ ! -d "android" ]; then
             npx cap add android
           fi
