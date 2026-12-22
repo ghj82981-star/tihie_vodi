@@ -32,6 +32,8 @@ jobs:
       - name: Setup Capacitor Android
         run: |
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --legacy-peer-deps
+          rm -f capacitor.config.ts
+          echo '{"appId":"com.tihievody.game","appName":"Тихие воды","webDir":"dist"}' > capacitor.config.json
           if [ ! -d "android" ]; then
             npx cap add android
           fi
