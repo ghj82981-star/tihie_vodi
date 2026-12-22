@@ -2,11 +2,11 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -18,78 +18,33 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Setup Java 21
+      - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses || true
-
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
-
-      - name: Build web app (Vite)
-        run: npm run build
-
-      - name: Initialize Android platform (if missing)
+      - name: Install dependencies & Build Web
         run: |
+          npm install --legacy-peer-deps
+          npm run build
+
+      - name: Setup Capacitor Android
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          npx cap sync android
 
-      - name: Sync Capacitor Android
-        run: npx cap sync android
-
-      - name: Enable immersive fullscreen in Android styles
+      - name: Build Debug APK
         run: |
-          STYLES="android/app/src/main/res/values/styles.xml"
-          if [ -f "$STYLES" ]; then
-            node -e '
-              const fs = require("fs");
-              const p = process.argv[1];
-              let xml = fs.readFileSync(p, "utf8");
-              if (!xml.includes("android:windowFullscreen")) {
-                xml = xml.replace(
-                  /(<style[^>]*name="AppTheme\.NoActionBar"[^>]*>)/,
-                  `$1\n        <item name="android:windowFullscreen">true</item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>`
-                );
-                fs.writeFileSync(p, xml, "utf8");
-              }
-            ' "$STYLES"
-          fi
-
-      - name: Set landscape/sensor orientation in AndroidManifest
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ]; then
-            node -e '
-              const fs = require("fs");
-              const p = process.argv[1];
-              let xml = fs.readFileSync(p, "utf8");
-              if (!xml.includes("android:screenOrientation")) {
-                xml = xml.replace(
-                  /(<activity[^>]*android:name="\.MainActivity")/,
-                  `$1\n            android:screenOrientation="sensor"`
-                );
-                fs.writeFileSync(p, xml, "utf8");
-              }
-            ' "$MANIFEST"
-          fi
-
-      - name: Build debug APK
-        working-directory: android
-        run: |
+          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: quiet-waters-debug-apk
+          name: tihie-wody-beta-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
